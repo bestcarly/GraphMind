@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>/*TITLE_PLACEHOLDER*/</title>
+    <script src="assets/d3.v7.min.js"></script>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0c0c0f; /* 深邃的星空黑 */
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+        }
+        .graph-container {
+            background-color: #0c0c0f;
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+        #graph-container {
+            width: 1280px;
+            height: 960px;
+            background-color: #0c0c0f; /* 统一为深色背景 */
+            border-radius: 1px;
+            box-shadow: 0 8px 2px rgba(102, 126, 234, 0.15);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        #graph-svg {
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+        
+        #graph-svg:active {
+            cursor: grabbing;
+        }
+        
+        .graph-title {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            z-index: 10;
+            padding: 15px 25px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            max-width: 400px;
+            line-height: 1.4;
+        }
+        
+        .graph-stats {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(20, 20, 25, 0.8);
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 12px;
+            color: #e0e0e0;
+            font-weight: 600;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+            z-index: 10;
+        }
+        
+        .legend {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(20, 20, 25, 0.8);
+            padding: 16px;
+            border-radius: 8px;
+            font-size: 12px;
+            color: #e0e0e0;
+            font-weight: 500;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+            z-index: 10;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .node circle {
+            stroke: #fff;
+            stroke-width: 1.5px;
+            transition: transform 0.2s ease-in-out;
+        }
+        .node:hover circle {
+            transform: scale(1.1);
+        }
+        .node-label {
+            fill: #e0e0e0;
+            font-size: 16px;
+            font-weight: 700;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            text-shadow: 0 0 1px #00c6ff, 0 0 2px #00c6ff;
+            paint-order: stroke;
+            stroke: #0c0c0f;
+            stroke-width: 3px;
+            pointer-events: none;
+        }
+        .link {
+            stroke-opacity: 0.6;
+        }
+    </style>
+</head>
+<body>
+    <div id="graph-container">
+        <div class="graph-title">/*TITLE_PLACEHOLDER*/</div>
+        <div class="graph-stats">
+            <div>节点数: <span id="node-count">0</span></div>
+            <div>连接数: <span id="link-count">0</span></div>
+            <div>最大权重: <span id="max-weight">0</span></div>
+        </div>
+        <svg id="graph-svg"></svg>
+        <div class="legend">
+             <!-- 图例内容将由JS动态生成 -->
+        </div>
+    </div>
+
+    <script>
+        // 图数据将通过Python注入
+        const graphData = null; /*GRAPH_DATA_PLACEHOLDER*/
+        
+        // 尺寸将通过Python注入
+        const width = 1280; /*WIDTH_PLACEHOLDER*/
+        const height = 960; /*HEIGHT_PLACEHOLDER*/
+        
+        // 初始化D3力导向图
+        function initializeGraph(data) {
+            // 安全检查
+            if (!data || !data.nodes || !data.links) {
+                console.error("Invalid graph data", data);
+                return;
+            }
+            if (!data.stats || !data.stats.max_weight || data.stats.max_weight <= 0) {
+                const actualMaxWeight = Math.max(...data.nodes.map(n => n.weight || 0));
+                data.stats = data.stats || {};
+                data.stats.max_weight = actualMaxWeight > 0 ? actualMaxWeight : 1;
+            }
+
+            const svg = d3.select("#graph-svg");
+            
+            // 设置SVG尺寸
+            svg.attr("width", width).attr("height", height);
+            
+            svg.selectAll("*").remove();
+            
+            const g = svg.append("g");
+            
+            const zoom = d3.zoom().scaleExtent([0.1, 8]).on("zoom", (event) => {
+                g.attr("transform", event.transform);
+            });
+            svg.call(zoom);
+
+            // 定义SVG滤镜和图案
+            const defs = svg.append("defs");
+            
+            // 不再需要复杂的SVG滤镜，改用CSS filter
+            
+            const gridPattern = defs.append("pattern").attr("id", "grid").attr("width", 8).attr("height", 8).attr("patternUnits", "userSpaceOnUse");
+            gridPattern.append("path").attr("d", "M 0 0 L 0 8 M 0 0 L 8 0").attr("stroke", "rgba(255, 215, 0, 0.8)").attr("stroke-width", 1.5);
+
+            // 自定义颜色比例尺 - 极高权重显示荧光绿色
+            const colorScale = d3.scaleSequential()
+                .domain([0, data.stats.max_weight])
+                .interpolator(t => {
+                    // 极高权重范围（前几名）使用荧光绿色
+                    if (t > 0.8) {
+                        // 使用更鲜艳的荧光绿色，从深绿到亮绿
+                        const intensity = (t - 0.8) / 0.2;
+                        return d3.interpolateRgb("#00ff00", "#00ff88")(intensity);
+                    }
+                    // 其他权重使用原有的冷色调
+                    return d3.interpolateCool(t * 0.8);
+                });
+
+            // 使用固定颜色方案生成图例
+            const legendContainer = d3.select(".legend");
+            legendContainer.html(''); // 清空旧图例
+            const legendData = [
+                { color: '#2055f3', label: '超级权重 (≥5059)' },
+                { color: '#4ECDC4', label: '高权重' },
+                { color: '#8193ff', label: '中等权重' },
+                { color: '#00ff41', label: '一般权重' },
+                { color: '#9575cd', label: '低权重' }
+            ];
+            legendData.forEach(item => {
+                const legendItem = legendContainer.append('div').attr('class', 'legend-item');
+                legendItem.append('div').attr('class', 'legend-color').style('background-color', item.color);
+                legendItem.append('span').text(item.label);
+            });
+
+            const simulation = d3.forceSimulation(data.nodes)
+                .force("link", d3.forceLink(data.links).id(d => d.id).distance(100).strength(0.5))
+                .force("charge", d3.forceManyBody().strength(-1200))
+                .force("center", d3.forceCenter(width / 2, height / 2))
+                .force("collision", d3.forceCollide().radius(d => 10 + 40 * Math.sqrt(d.weight / data.stats.max_weight)));
+
+            const link = g.append("g")
+                .selectAll("line")
+                .data(data.links)
+                .join("line")
+                .attr("class", "link")
+                .attr("stroke", "#888888")
+                .attr("stroke-width", 3);
+
+            const node = g.append("g")
+                .selectAll("g")
+                .data(data.nodes)
+                .join("g")
+                .attr("class", "node")
+                .call(d3.drag().on("start", dragstarted).on("drag", dragged).on("end", dragended));
+
+            // 主节点圆球
+            node.append("circle")
+                .attr("r", d => 10 + 40 * Math.sqrt(d.weight / data.stats.max_weight) * 0.8)
+                .style("filter", d => {
+                    // 权重越高，阴影越弱，使用CSS filter创建圆形阴影
+                    const shadowStrength = Math.max(2, 12 - 8 * (d.weight / data.stats.max_weight));
+                    const shadowOpacity = Math.min(0.8, 0.3 + (shadowStrength / 12) * 0.5);
+                    if (Math.abs(d.weight - data.stats.max_weight) < 0.001) {
+                        // 只有最高权重节点使用金色阴影
+                        return `drop-shadow(2px 2px ${shadowStrength}px rgba(255, 215, 0, ${shadowOpacity}))`;
+                    }
+                    // 其他节点使用白色阴影，增大1.5倍
+                    return `drop-shadow(2px 2px ${shadowStrength * 1.5}px rgba(255, 255, 255, ${shadowOpacity}))`;
+                })
+                .attr("fill", d => {
+                    if (Math.abs(d.weight - data.stats.max_weight) < 0.001) {
+                        return `url(#grid)`; // 只有最高权重节点使用金色网格图案
+                    }
+                    return d.color || colorScale(d.weight); // 优先使用节点数据中的颜色，回退到颜色比例尺
+                })
+                .attr("stroke", d => {
+                    if (Math.abs(d.weight - data.stats.max_weight) < 0.001) {
+                        return "#FFD700"; // 只有最高权重节点使用金色边框
+                    }
+                    return "#fff"; // 其他节点使用白色边框
+                })
+                .attr("stroke-width", d => {
+                    if (Math.abs(d.weight - data.stats.max_weight) < 0.001) {
+                        return "2px"; // 只有最高权重节点使用更粗的金色边框
+                    }
+                    return "1.5px"; // 其他节点使用标准白色边框
+                });
+
+            // 为权重最大的节点添加金色圆点效果
+            node.append("circle")
+                .attr("r", d => {
+                    // 只有权重最大的节点才显示金色圆点（支持多个相同最大权重的节点）
+                    if (Math.abs(d.weight - data.stats.max_weight) < 0.001) {
+                        return 26; // 调整圆点半径为26px
+                    }
+                    return 0; // 其他节点不显示
+                })
+                .attr("fill", "#FFD700") // 金色填充
+                .attr("stroke", "none")
+                .style("filter", d => {
+                    // 只有权重最大的节点才显示金色阴影（支持多个相同最大权重的节点）
+                    if (Math.abs(d.weight - data.stats.max_weight) < 0.001) {
+                        return "drop-shadow(0 0 8px rgba(255, 215, 0, 1)) drop-shadow(0 0 16px rgba(255, 215, 0, 0.8)) drop-shadow(0 0 24px rgba(255, 215, 0, 0.6))";
+                    }
+                    return "none";
+                });
+
+            const nodeLabel = g.append("g")
+                .selectAll("text")
+                .data(data.nodes)
+                .join("text")
+                .attr("class", "node-label")
+                .text(d => d.name.length > 8 ? d.name.substring(0, 8) + "..." : d.name);
+
+            simulation.on("tick", () => {
+                link
+                    .attr("x1", d => d.source.x)
+                    .attr("y1", d => d.source.y)
+                    .attr("x2", d => d.target.x)
+                    .attr("y2", d => d.target.y);
+                node
+                    .attr("transform", d => `translate(${d.x},${d.y})`);
+                nodeLabel
+                    .attr("x", d => d.x)
+                    .attr("y", d => d.y + 20 + 50 * Math.sqrt(d.weight / data.stats.max_weight));
+            });
+
+            function dragstarted(event, d) {
+                if (!event.active) simulation.alphaTarget(0.3).restart();
+                d.fx = d.x;
+                d.fy = d.y;
+            }
+
+            function dragged(event, d) {
+                d.fx = event.x;
+                d.fy = event.y;
+            }
+
+            function dragended(event, d) {
+                if (!event.active) simulation.alphaTarget(0);
+                d.fx = null;
+                d.fy = null;
+            }
+            
+            // 更新统计信息
+            d3.select("#node-count").text(data.stats.node_count);
+            d3.select("#link-count").text(data.stats.link_count);
+            d3.select("#max-weight").text(data.stats.max_weight.toFixed(1));
+        }
+
+        if (graphData) {
+            initializeGraph(graphData);
+        } else {
+            d3.select("#node-count").text("ERR");
+            d3.select("#link-count").text("ERR");
+            d3.select("#max-weight").text("ERR");
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+# Python Artifacts
+python/*/lib/
+dist/
+
+# Test Output
+.coverage
+coverage/
+licenses.txt
+examples_notebooks/*/data
+tests/fixtures/cache
+tests/fixtures/*/cache
+tests/fixtures/*/output
+output/lancedb
+
+
+# Random
+.DS_Store
+*.log*
+.venv
+venv/
+.conda
+.tmp
+# 压缩和打包文件
+*.tar 
+*.tar.gz
+*.zip
+*.tar.gz
+*.tar.bz2
+*.tar.xz
+*.tar.lzma
+*.tar.lz
+
+# 镜像文件
+*.iso
+*.img
+*.dmg
+*.vdi
+*.vmdk
+*.vhd
+*.vhdx
+*.qcow2
+*.qcow
+*.raw
+*.vmdk
+*.ova
+*.ovf
+*.vbox
+*.vdi
+*.hdd
+*.vfd
+*.vfd
+*.vhd
+*.vhdx
+
+build.zip
+
+.turbo
+
+__pycache__
+
+.pipeline
+
+# Azurite
+temp_azurite/
+__azurite*.json
+__blobstorage*.json
+__blobstorage__/
+
+# Getting started example
+ragtest/
+.ragtest/
+.pipelines
+.pipeline
+
+
+# mkdocs
+site/
+
+# Docs migration
+docsite/
+.yarn/
+.pnp*
+
+# PyCharm
+.idea/
+
+# Jupyter notebook
+.ipynb_checkpoints/
+
+# Project data directory
+/project/
+
+# Node.js dependencies
+node_modules/
+**/node_modules/
+
+# Local credentials and configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+.npmrc
+.pypirc
+.netrc
+/web/backend/user_config.json
+**/credentials.json
+**/secrets.json
+
+# Local project state and build output
+/web/backend/data/
+/web/backend/logs/
+/web/frontend/build/
+/graph/output/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.parquet
+*.tar
+*.tgz
+*.py[cod]
+.pytest_cache/

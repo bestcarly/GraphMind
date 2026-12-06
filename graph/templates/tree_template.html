@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>/*TITLE_PLACEHOLDER*/</title>
+    <script src="assets/d3.v7.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            overflow: hidden;
+        }
+        
+        #graph-container {
+            width: 2048px;
+            height: 1536px;
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(102, 126, 234, 0.15);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        #graph-svg {
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+        
+        #graph-svg:active {
+            cursor: grabbing;
+        }
+        
+        .node {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .node circle:hover {
+            stroke-width: 4px;
+            filter: brightness(1.1);
+        }
+        
+        .node text {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-size: 12px;
+            font-weight: 500;
+            fill: #333;
+            text-anchor: middle;
+            dominant-baseline: central;
+            pointer-events: none;
+        }
+        
+        .link {
+            fill: none;
+            stroke: #999;
+            stroke-width: 2px;
+            stroke-opacity: 0.6;
+        }
+        
+        .header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 80px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 12px 12px 0 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            color: white;
+            z-index: 10;
+        }
+        
+        .title {
+            font-size: 24px;
+            font-weight: 600;
+            margin: 0;
+        }
+        
+        .stats {
+            display: flex;
+            gap: 20px;
+            font-size: 14px;
+        }
+        
+        .stats .stat {
+            text-align: center;
+        }
+        
+        .stats .stat-value {
+            font-size: 18px;
+            font-weight: 700;
+            display: block;
+        }
+        
+        .stats .stat-label {
+            font-size: 11px;
+            opacity: 0.9;
+            display: block;
+        }
+        
+        .content {
+            position: absolute;
+            top: 80px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+        }
+    </style>
+</head>
+<body>
+    <div id="graph-container">
+        <div class="header">
+            <h1 class="title">/*TITLE_PLACEHOLDER*/</h1>
+            <div class="stats">
+                <div class="stat">
+                    <span class="stat-value" id="node-count">0</span>
+                    <span class="stat-label">节点数</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-value" id="link-count">0</span>
+                    <span class="stat-label">连接数</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-value" id="max-weight">0</span>
+                    <span class="stat-label">最大深度</span>
+                </div>
+            </div>
+        </div>
+        <div class="content">
+            <svg id="graph-svg"></svg>
+        </div>
+    </div>
+
+    <script>
+        // 图数据将通过Python注入
+        const graphData = null; /*GRAPH_DATA_PLACEHOLDER*/
+        
+        // 初始化D3树形图
+        function initializeTree(data) {
+            const container = d3.select("#graph-container");
+            const svg = d3.select("#graph-svg");
+            const width = 2048;
+            const height = 1456; // 减去header高度
+            
+            // 清空SVG
+            svg.selectAll("*").remove();
+            
+            // 创建主要的图形组
+            const g = svg.append("g");
+            
+            // 缩放和拖拽行为
+            const zoom = d3.zoom()
+                .scaleExtent([0.1, 3])
+                .on("zoom", (event) => {
+                    g.attr("transform", event.transform);
+                });
+            
+            svg.call(zoom);
+            
+            // 处理数据格式
+            let root;
+            if (data.name || data.children) {
+                // 已经是层次结构数据
+                root = d3.hierarchy(data);
+            } else {
+                // 从图数据转换为树形结构
+                root = d3.hierarchy({
+                    name: "根节点",
+                    children: data.nodes ? data.nodes.slice(0, 5).map(node => ({
+                        name: node.name || node.title,
+                        size: node.size || 10
+                    })) : []
+                });
+            }
+            
+            // 计算树的实际尺寸
+            const nodeCount = root.descendants().length;
+            const treeDepth = root.height;
+            
+            // 动态调整布局尺寸 - 超紧凑布局
+            const margin = {top: 20, right: 60, bottom: 20, left: 60};
+            const nodeSpacing = Math.min(80, Math.max(40, 400 / Math.sqrt(nodeCount))); // 更紧凑的节点间距
+            const levelSpacing = Math.min(120, Math.max(60, 500 / treeDepth)); // 更紧凑的层级间距
+            const treeWidth = Math.max(width - margin.left - margin.right, treeDepth * levelSpacing);
+            const treeHeight = Math.max(height - margin.top - margin.bottom, nodeCount * nodeSpacing);
+            
+            // 设置树形布局 - 使用水平布局
+            const tree = d3.tree()
+                .size([treeHeight, treeWidth]);
+                
+            // 计算节点位置
+            tree(root);
+            
+            // 应用边距变换
+            g.attr("transform", `translate(${margin.left},${margin.top})`);
+            
+            // 创建连接线
+            const link = g.selectAll(".link")
+                .data(root.links())
+                .enter().append("path")
+                .attr("class", "link")
+                .attr("d", d3.linkHorizontal()
+                    .x(d => d.y)
+                    .y(d => d.x));
+            
+            // 创建节点
+            const node = g.selectAll(".node")
+                .data(root.descendants())
+                .enter().append("g")
+                .attr("class", "node")
+                .attr("transform", d => `translate(${d.y},${d.x})`);
+            
+            // 添加圆形节点
+            node.append("circle")
+                .attr("r", d => {
+                    const size = d.data.size || 10;
+                    return Math.max(Math.min(size * 1.5, 25), 8);
+                })
+                .style("fill", d => {
+                    const level = d.depth;
+                    if (level === 0) return "#2E8B57"; // 根节点：深绿
+                    if (level === 1) return "#4ECDC4"; // 一级：青色
+                    if (level === 2) return "#87CEEB"; // 二级：浅蓝
+                    return "#DDA0DD"; // 其他：浅紫
+                })
+                .style("stroke", "#fff")
+                .style("stroke-width", "2px");
+            
+            // 添加节点标签 - 支持多行文本显示
+            node.each(function(d) {
+                const nodeGroup = d3.select(this);
+                const name = d.data.name || d.data.title || "未知";
+                const fontSize = 12;
+                const lineHeight = fontSize * 1.3;
+                const maxCharsPerLine = 8; // 水平布局每行字符数较少
+                const maxLines = 2; // 水平布局最多2行
+                
+                // 文字换行处理
+                const words = name.split('');
+                const lines = [];
+                let currentLine = '';
+                
+                for (let i = 0; i < words.length; i++) {
+                    if (currentLine.length < maxCharsPerLine) {
+                        currentLine += words[i];
+                    } else {
+                        if (lines.length < maxLines - 1) {
+                            lines.push(currentLine);
+                            currentLine = words[i];
+                        } else {
+                            // 最后一行，添加省略号
+                            if (currentLine.length >= maxCharsPerLine - 1) {
+                                currentLine = currentLine.substring(0, maxCharsPerLine - 1) + '...';
+                                break;
+                            } else {
+                                currentLine += words[i];
+                            }
+                        }
+                    }
+                }
+                if (currentLine) lines.push(currentLine);
+                
+                // 计算文字位置 - 更紧凑
+                const hasChildren = d.children;
+                const baseX = hasChildren ? -25 : 25; // 减少文字到节点的距离
+                const totalHeight = lines.length * lineHeight;
+                const startY = -(totalHeight / 2);
+                const textAnchor = hasChildren ? "end" : "start";
+                
+                // 为每行创建text元素
+                lines.forEach((line, index) => {
+                    nodeGroup.append("text")
+                        .attr("x", baseX)
+                        .attr("y", startY + index * lineHeight)
+                        .attr("dy", "0.35em")
+                        .style("text-anchor", textAnchor)
+                        .style("font-size", `${fontSize}px`)
+                        .style("font-weight", "500")
+                        .style("fill", "#333")
+                        .style("dominant-baseline", "central")
+                        .text(line);
+                });
+            });
+            
+            // 添加工具提示
+            node.append("title")
+                .text(d => {
+                    const name = d.data.name || d.data.title || "未知";
+                    const size = d.data.size || 0;
+                    const description = d.data.description || "";
+                    return `${name}\\n层级: ${d.depth}\\n大小: ${size}${description ? "\\n描述: " + description.substring(0, 50) + "..." : ""}`;
+                });
+            
+            // 更新统计信息
+            const totalNodes = root.descendants().length;
+            const maxDepth = d3.max(root.descendants(), d => d.depth);
+            
+            d3.select("#node-count").text(totalNodes);
+            d3.select("#link-count").text(totalNodes - 1);
+            d3.select("#max-weight").text(maxDepth);
+            
+            // 自动适应视图 - 确保所有节点都可见
+            setTimeout(() => {
+                try {
+                    const bounds = g.node().getBBox();
+                    const fullWidth = width;
+                    const fullHeight = height;
+                    const graphWidth = bounds.width + margin.left + margin.right;
+                    const graphHeight = bounds.height + margin.top + margin.bottom;
+                    
+                    if (graphWidth > 0 && graphHeight > 0) {
+                        // 计算合适的缩放比例，最大化利用空间
+                        const scale = Math.min(fullWidth / graphWidth, fullHeight / graphHeight) * 0.95;
+                        
+                        // 计算居中位置
+                        const centerX = fullWidth / 2;
+                        const centerY = fullHeight / 2;
+                        const boundsCenterX = bounds.x + bounds.width / 2;
+                        const boundsCenterY = bounds.y + bounds.height / 2;
+                        
+                        // 应用变换
+                        svg.transition()
+                            .duration(1500)
+                            .call(zoom.transform, d3.zoomIdentity
+                                .translate(centerX - boundsCenterX * scale, centerY - boundsCenterY * scale)
+                                .scale(scale));
+                    }
+                } catch (e) {
+                    console.warn('自动适应视图失败:', e);
+                }
+            }, 800);
+        }
+        
+        // 初始化图谱
+        if (graphData) {
+            console.log("开始渲染树形图，数据:", graphData);
+            
+            // 计算数据统计信息
+            function countNodes(node) {
+                let count = 1;
+                if (node.children) {
+                    node.children.forEach(child => {
+                        count += countNodes(child);
+                    });
+                }
+                return count;
+            }
+            
+            const nodeCount = countNodes(graphData);
+            console.log(`树形数据包含 ${nodeCount} 个节点`);
+            
+            initializeTree(graphData);
+        } else {
+            console.error("无图数据");
+            // 显示错误信息
+            d3.select("#graph-svg").append("text")
+                .attr("x", 50)
+                .attr("y", 100)
+                .style("font-size", "16px")
+                .style("fill", "#666")
+                .text("未能加载社区结构数据");
+        }
+    </script>
+</body>
+</html>

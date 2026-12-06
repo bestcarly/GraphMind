@@ -1,0 +1,143 @@
+#
+# Copyright (c) 2025 yanguangshun. All rights reserved.
+#
+# Docker 忽略文件，排除不必要的文件和目录.
+#
+# 作者: yanguangshun AI助手:柳诗言
+# 最后修改时间: 2025-09-13
+#
+
+# Git 相关
+.git
+.gitignore
+.gitattributes
+
+# Python 缓存和虚拟环境
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+.venv/
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Poetry
+# poetry.lock  # 注释掉：Docker 构建需要此文件
+
+# Node.js
+web/frontend/node_modules/
+web/frontend/.npm
+web/frontend/.cache
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# IDE 和编辑器
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 日志文件
+*.log
+logs/
+web/backend/api_access.log
+web/backend/logs/
+
+# 临时文件
+.tmp/
+tmp/
+.DS_Store
+Thumbs.db
+
+# 测试覆盖率报告
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml
+*.cover
+.hypothesis/
+.pytest_cache/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# 文档构建
+docs/_build/
+site/
+
+# 环境变量文件
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# 项目特定排除
+doc/
+mkdocs.yaml
+README*.md
+CHANGELOG.md
+LICENSE
+
+# CI/CD 文件
+.github/
+.vsts-ci.yml
+
+# 开发工具配置
+cspell.config.yaml
+dictionary.txt
+
+# 项目数据目录（运行时挂载）
+project/*/
+
+# 大型输出文件
+graph/output/
+graph/node_modules/
+
+# 开发脚本
+docker/local-dev/start_dev_server.sh
+docker/local-dev/stop_dev_server.sh
+docker/local-prod/test-docker.sh
+docker/x86-server/deploy-server.sh
+
+# 构建缓存
+web/frontend/build/
+
+# Keep runtime data and local authentication files out of build contexts.
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/.npmrc
+**/.pypirc
+**/.netrc
+web/backend/user_config.json
+web/backend/data/
+**/*.db
+**/*.db-*
+**/*.sqlite*
+**/*.parquet

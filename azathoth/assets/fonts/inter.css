@@ -1,0 +1,54 @@
+/*
+ * Copyright (c) 2025 yanguangshun. All rights reserved.
+ *
+ * Inter Font - Local CSS
+ * Local font definitions for Inter font family (Google Fonts).
+ *
+ * 作者: yanguangshun AI助手:柳诗言
+ * 最后修改时间: 2025-10-15
+ */
+
+/* Inter - Light (300) */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url('Inter-Light.ttf') format('truetype');
+}
+
+/* Inter - Regular (400) */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('Inter-Regular.ttf') format('truetype');
+}
+
+/* Inter - Medium (500) */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('Inter-Medium.ttf') format('truetype');
+}
+
+/* Inter - SemiBold (600) */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('Inter-SemiBold.ttf') format('truetype');
+}
+
+/* Inter - Bold (700) */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('Inter-Bold.ttf') format('truetype');
+}

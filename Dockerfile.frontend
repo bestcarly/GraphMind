@@ -1,0 +1,85 @@
+#
+# Copyright (c) 2025 yanguangshun. All rights reserved.
+#
+# 前端服务的生产环境 Docker 镜像构建文件 (优化版本).
+#
+# 作者: yanguangshun AI助手:柳诗言
+# 最后修改时间: 2025-09-13
+#
+
+# ==============================================================================
+# 阶段1: 依赖安装 (独立缓存层)
+# ==============================================================================
+FROM node:18-alpine AS deps
+
+# 设置npm镜像和环境变量 (优化: 加速下载)
+ENV NPM_CONFIG_REGISTRY=https://registry.npmmirror.com \
+    NODE_ENV=production \
+    CI=true
+
+WORKDIR /app/web/frontend
+
+# 优化: Alpine包管理器缓存
+RUN apk add --no-cache libc6-compat
+
+# 优化: 先复制package文件，独立缓存依赖安装
+COPY web/frontend/package*.json ./
+
+# 优化: 使用npm ci (更快，适合CI环境) + 清理缓存
+RUN npm ci --only=production --no-audit --no-fund \
+    && npm cache clean --force
+
+# ==============================================================================
+# 阶段2: 应用构建
+# ==============================================================================
+FROM node:18-alpine AS builder
+
+ENV NODE_ENV=production \
+    CI=false \
+    GENERATE_SOURCEMAP=false \
+    # 构建优化: 禁用source map减少构建时间，禁用CI严格模式
+    INLINE_RUNTIME_CHUNK=false \
+    ESLINT_NO_DEV_ERRORS=true
+
+WORKDIR /app/web/frontend
+
+# 从依赖阶段复制node_modules (避免重复安装)
+COPY --from=deps /app/web/frontend/node_modules ./node_modules
+
+# 优化: 先复制package文件 (layer缓存)
+COPY web/frontend/package*.json ./
+
+# 复制源代码 (最后复制，避免代码变更影响依赖缓存)
+COPY web/frontend/ ./
+
+# 构建生产版本 (优化: 使用build脚本)
+RUN npm run build
+
+# ==============================================================================
+# 阶段3: 生产运行 (最小化镜像)
+# ==============================================================================
+FROM nginx:alpine AS production
+
+# 优化: 添加时区和安全更新
+RUN apk add --no-cache tzdata \
+    && apk upgrade --no-cache
+
+# 复制构建结果到nginx (优化: 只复制必要文件)
+COPY --from=builder /app/web/frontend/build /usr/share/nginx/html
+
+# 复制自定义nginx配置，支持SPA路由
+COPY nginx.frontend.conf /etc/nginx/conf.d/default.conf
+
+# 设置正确的文件权限 (nginx用户已存在)
+RUN chown -R nginx:nginx /usr/share/nginx/html \
+    && chmod -R 755 /usr/share/nginx/html
+
+# 暴露端口
+EXPOSE 80
+
+# 优化: 添加健康检查
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=2 \
+    CMD wget --no-verbose --tries=1 --spider http://localhost/health || exit 1
+
+# 启动nginx
+CMD ["nginx", "-g", "daemon off;"]

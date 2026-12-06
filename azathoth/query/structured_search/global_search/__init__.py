@@ -1,0 +1,4 @@
+
+
+
+"""GlobalSearch module."""

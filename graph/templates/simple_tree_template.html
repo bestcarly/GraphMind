@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>/*TITLE_PLACEHOLDER*/</title>
+    <script src="assets/d3.v7.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0px;
+            font-family: Arial, sans-serif;
+            background: white;
+        }
+        
+        .container {
+            /* 尺寸改为由脚本自适应设置 */
+            background: white;
+            position: relative;
+        }
+        
+        .header {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            z-index: 10;
+            padding: 15px 25px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            max-width: 400px;
+            line-height: 1.4;
+        }
+        
+        .node circle {
+            stroke: #fff;
+            stroke-width: 3px;
+        }
+        
+        .node text {
+            font-size: 12px;
+            font-weight: bold;
+            fill: #333;
+        }
+        
+        /* 简化后的文本容器样式：固定宽度，自动换行 */
+        .label-text {
+            width: 100px; /* 与 BOX_WIDTH 保持一致 */
+            font-size: 14px;
+            line-height: 1.3;
+            font-weight: bold;
+            color: #333;
+            text-align: center;
+            word-break: break-word;      /* 按词/字符换行 */
+            overflow-wrap: break-word;   /* 兼容 */
+            white-space: normal;
+        }
+        
+        .link {
+            fill: none;
+            stroke: #999;
+            stroke-width: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>/*TITLE_PLACEHOLDER*/</h2>
+        </div>
+        <svg id="tree-svg"></svg>
+    </div>
+
+    <script>
+        console.log('开始初始化...');
+        // 固定布局与文本参数（简化版）
+        const BOX_WIDTH = 100; // 每个节点文字固定宽度 100px
+        const FONT_SIZE = 14;  // 统一字号 14px
+        const H_GAP = 20;      // 节点文字之间最小空白 20px
+
+        // 文本背景框显示控制
+        const SHOW_TEXT_BOX = false; // 默认不显示，防止与文字重叠
+        const TEXT_BOX_PADDING = 6;  // 背景框内边距
+        const TEXT_BOX_RADIUS = 6;   // 背景框圆角
+        const TEXT_BOX_STROKE = 'rgba(0, 0, 0, 0.08)';
+        // 文本测量上下文（用于精确换行）
+        const measureCanvas = document.createElement('canvas');
+        const measureCtx = measureCanvas.getContext('2d');
+        function wrapTextToWidth(text, maxWidth, fontSize) {
+            const lines = [];
+            if (!text) return lines;
+            measureCtx.font = `${fontSize}px Arial, "Microsoft YaHei", sans-serif`;
+            let current = '';
+            for (const ch of String(text)) {
+                const next = current + ch;
+                if (measureCtx.measureText(next).width <= maxWidth) {
+                    current = next;
+                } else {
+                    if (current.length > 0) lines.push(current);
+                    current = ch;
+                }
+            }
+            if (current.length > 0) lines.push(current);
+            return lines;
+        }
+        
+        const treeData = null; /*GRAPH_DATA_PLACEHOLDER*/
+        
+        console.log('数据类型:', typeof treeData);
+        console.log('数据内容:', treeData);
+        
+        if (treeData && typeof treeData === 'object') {
+            console.log('数据加载成功:', treeData);
+            console.log('根节点名称:', treeData.name);
+            console.log('子节点数量:', treeData.children ? treeData.children.length : 0);
+            
+            const svg = d3.select("#tree-svg");
+            // 由内容动态确定最终画布尺寸
+            
+            // 清除现有内容
+            svg.selectAll("*").remove();
+            
+            // 创建层次结构
+            const root = d3.hierarchy(treeData);
+            console.log('节点总数:', root.descendants().length);
+            console.log('树深度:', root.height);
+            
+            // 自适应布局计算
+            const nodeCount = root.descendants().length;
+            const treeDepth = root.height;
+            
+            // 计算合理的节点间距 - 根据节点数量自适应（更紧凑，减少横向空白）
+            const baseNodeSpacing = 60; // 更紧凑的基础节点间距
+            const baseLevelSpacing = 80; // 垂直基础间距
+            
+            // 根据节点数量调整间距（更小的水平扩展）
+            const nodeSpacing = Math.max(baseNodeSpacing, 110 / Math.sqrt(nodeCount) * 6);
+            // 将层级间距缩短 1/3（保持合理下限 80）
+            const levelSpacingRaw = Math.max(baseLevelSpacing, 140);
+            const levelSpacing = Math.max(80, Math.round(levelSpacingRaw * (2 / 3)));
+            
+            console.log('节点间距:', nodeSpacing, '层级间距:', levelSpacing);
+            
+            // 设置合理的边距 - 左右适中，上下紧凑
+            const margin = {
+                top: 220,  // 为左上角标题留出更大安全区
+                right: 100,
+                bottom: 60,
+                left: 140  // 左侧留出安全区，避免靠近标题
+            };
+            
+            // 计算所需空间（基础估算，进一步收缩宽度系数）
+            const requiredWidth = Math.max(600, nodeCount * nodeSpacing * 0.45);
+            const requiredHeight = Math.max(450, (treeDepth + 1) * levelSpacing);
+            
+            console.log('所需尺寸:', requiredWidth, 'x', requiredHeight);
+            
+            // 树布局的实际尺寸
+            const treeWidth = requiredWidth;
+            const treeHeight = requiredHeight;
+            
+            // 创建主容器
+            const container = svg.append("g");
+            
+            // 创建树布局 - 垂直布局（从上到下）
+            const tree = d3.tree()
+                .size([treeWidth, treeHeight])
+                .separation((a, b) => {
+                    // 合理的节点分离度，避免过度拥挤
+                    return a.parent === b.parent ? 1.2 : 1.5;
+                });
+            
+            tree(root);
+
+            // 在布局完成后，计算折行（固定 100px、14px）
+            const DEFAULT_TEXT_WIDTH_PX = BOX_WIDTH;
+            const DEFAULT_FONT_SIZE = FONT_SIZE;
+            root.descendants().forEach(d => {
+                const name = (d.data && d.data.name) ? d.data.name : '未知';
+                const fontSize = DEFAULT_FONT_SIZE;
+                const lines = wrapTextToWidth(name, DEFAULT_TEXT_WIDTH_PX, fontSize);
+                d.__label_lines = lines;
+                measureCtx.font = `${fontSize}px Arial, "Microsoft YaHei", sans-serif`;
+                let maxLineW = 0;
+                for (const ln of lines) {
+                    maxLineW = Math.max(maxLineW, measureCtx.measureText(ln).width);
+                }
+                // 文本真实像素宽仅用于调试，不用于碰撞计算
+                d.__label_width = Math.ceil(maxLineW);
+                // 但布局规则要求所有节点占用固定 80px 文本盒，因此用于间距计算的盒宽固定为 80
+                d.__box_width = DEFAULT_TEXT_WIDTH_PX;
+                d.__font_size = fontSize;
+            });
+
+            // 计算首次边界和尺寸
+            let minX = Infinity, maxX = -Infinity;
+            let minY = Infinity, maxY = -Infinity;
+            root.descendants().forEach(d => { minX = Math.min(minX, d.x); maxX = Math.max(maxX, d.x); minY = Math.min(minY, d.y); maxY = Math.max(maxY, d.y); });
+            let contentWidth = maxX - minX;
+            let contentHeight = maxY - minY;
+            let actualWidth = contentWidth + margin.left + margin.right;
+            let actualHeight = contentHeight + margin.top + margin.bottom;
+            // 采用固定参数：文字盒宽100px、字号14、间距20
+            const TEXT_BOX_WIDTH = BOX_WIDTH;
+
+            // 在同一层级内进行横向防重叠调整：先处理最下层，再向上层推进，避免挤压下层
+            (function enforceHorizontalGaps() {
+                const nodes = root.descendants();
+                const maxDepth = d3.max(nodes, d => d.depth) || 0;
+
+                function shiftSubtree(node, deltaX) {
+                    node.each(n => { n.x += deltaX; });
+                }
+
+                // 自底向上依层处理，保证最下层优先满足间距
+                for (let depth = maxDepth; depth >= 0; depth--) {
+                    const levelNodes = nodes.filter(d => d.depth === depth)
+                        .sort((a, b) => a.x - b.x);
+                    for (let i = 1; i < levelNodes.length; i++) {
+                        const left = levelNodes[i - 1];
+                        const curr = levelNodes[i];
+                        const leftW = TEXT_BOX_WIDTH;
+                        const currW = TEXT_BOX_WIDTH;
+                        const requiredGap = Math.ceil((leftW / 2) + (currW / 2) + H_GAP);
+                        const required = left.x + requiredGap;
+                        if (curr.x < required) {
+                            const delta = required - curr.x;
+                            // 平移当前节点整棵子树（包含下层），不会压缩已满足的下层间距
+                            shiftSubtree(curr, delta);
+                        }
+                    }
+                }
+            })();
+
+            // 防重叠后重新计算边界尺寸
+            minX = Infinity; maxX = -Infinity; minY = Infinity; maxY = -Infinity;
+            root.descendants().forEach(d => { minX = Math.min(minX, d.x); maxX = Math.max(maxX, d.x); minY = Math.min(minY, d.y); maxY = Math.max(maxY, d.y); });
+            contentWidth = maxX - minX;
+            contentHeight = maxY - minY;
+            actualWidth = contentWidth + margin.left + margin.right;
+            actualHeight = contentHeight + margin.top + margin.bottom;
+            
+            console.log('实际边界:', minX, maxX, minY, maxY);
+            console.log('实际尺寸:', actualWidth, 'x', actualHeight);
+            
+            // 直接设置画布尺寸，按内容自适应（仅设置最小值，无上限，且不缩放）
+            const minCanvasWidth = 1024, minCanvasHeight = 768;
+            const canvasWidth = Math.max(minCanvasWidth, Math.ceil(actualWidth));
+            const canvasHeight = Math.max(minCanvasHeight, Math.ceil(actualHeight));
+            d3.select('.container')
+              .style('width', `${canvasWidth}px`)
+              .style('height', `${canvasHeight}px`);
+            svg.attr('width', canvasWidth).attr('height', canvasHeight);
+
+            // 平移使内容进入可视区域左上角 + 边距
+            container.attr('transform', `translate(${margin.left - minX}, ${margin.top - minY})`);
+
+            console.log('画布尺寸:', canvasWidth, 'x', canvasHeight);
+            console.log('内容尺寸:', contentWidth, 'x', contentHeight);
+            
+            // 绘制连接线 - 垂直布局使用linkVertical
+            const link = container.selectAll('.link')
+                .data(root.links())
+                .enter().append('path')
+                .attr('class', 'link')
+                .attr('d', d3.linkVertical()
+                    .x(d => d.x)
+                    .y(d => d.y))
+                .attr('stroke-linecap', 'round')
+                .style('fill', 'none')
+                .style('stroke', '#bbb')
+                .style('stroke-width', '1.5px');
+            
+            // 创建节点组 - 垂直布局坐标
+            const node = container.selectAll('.node')
+                .data(root.descendants())
+                .enter().append('g')
+                .attr('class', 'node')
+                .attr('transform', d => `translate(${d.x},${d.y})`);
+            
+            // 添加圆形（优化可读性）
+            node.append('circle')
+                .attr('r', d => (d.depth === 0 ? 20 : 14))
+                .style('fill', d => {
+                    if (d.depth === 0) return '#2E8B57';        // 深绿色 - 根节点
+                    if (d.depth === 1) return '#4ECDC4';        // 青色 - 第一层
+                    if (d.depth === 2) return '#87CEEB';        // 天蓝色 - 第二层
+                    return '#DDA0DD';                            // 浅紫色 - 更深层
+                })
+                .style('stroke', '#fff')
+                .style('stroke-width', '2px');
+            
+            // 添加文字标签 - 极简：使用 foreignObject + HTML 自动换行
+            node.each(function(d) {
+                const nodeGroup = d3.select(this);
+                const name = d.data.name || '未知';
+                const isRootNode = d.depth === 0;
+                const nodeRadius = isRootNode ? 20 : 14;
+                const lineHeight = FONT_SIZE * 1.3;
+                const textOffset = nodeRadius + 15;
+                const startY = isRootNode ? -(textOffset + 2 * lineHeight) : textOffset;
+
+                nodeGroup.append('foreignObject')
+                    .attr('x', -BOX_WIDTH / 2)
+                    .attr('y', startY - (FONT_SIZE * 0.65))
+                    .attr('width', BOX_WIDTH)
+                    .attr('height', 1000)
+                    .append('xhtml:div')
+                    .attr('class', 'label-text')
+                    .style('width', BOX_WIDTH + 'px')
+                    .style('font-size', FONT_SIZE + 'px')
+                    .style('line-height', lineHeight + 'px')
+                    .text(name);
+            });
+            
+            console.log('树形图渲染完成');
+            
+            // 输出调试信息
+            console.log('最终变换:', container.attr("transform"));
+            
+        } else {
+            console.error('没有数据');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Azathoth Web API 文档</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            text-align: center;
+        }
+        
+        .header h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        
+        .header p {
+            color: #666;
+            font-size: 1.2em;
+        }
+        
+        .status {
+            background: #4CAF50;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 15px;
+            font-weight: 500;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .stat-item {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px 20px;
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .stat-number {
+            display: block;
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 0.9em;
+            color: #666;
+        }
+        
+        .main-content {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        .section {
+            margin-bottom: 40px;
+        }
+        
+        .section h2 {
+            color: #667eea;
+            font-size: 1.8em;
+            margin-bottom: 20px;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .endpoint-group {
+            margin-bottom: 30px;
+        }
+        
+        .endpoint-group h3 {
+            color: #764ba2;
+            font-size: 1.4em;
+            margin-bottom: 15px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .endpoint {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .endpoint:hover {
+            background: #e8f4fd;
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        }
+        
+        .method {
+            font-weight: bold;
+            padding: 4px 8px;
+            border-radius: 4px;
+            margin-right: 10px;
+            font-size: 0.9em;
+        }
+        
+        .method.get { background: #61affe; color: white; }
+        .method.post { background: #49cc90; color: white; }
+        .method.put { background: #fca130; color: white; }
+        .method.delete { background: #f93e3e; color: white; }
+        
+        .endpoint-path {
+            font-family: 'Courier New', monospace;
+            background: #e9ecef;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-right: 10px;
+        }
+        
+        .endpoint-desc {
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        .quick-links {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        @media (max-width: 768px) {
+            .quick-links {
+                grid-template-columns: 1fr;
+            }
+            
+            .container {
+                padding: 15px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .endpoint {
+                padding: 12px;
+            }
+            
+            .stats {
+                gap: 15px;
+            }
+            
+            .stat-item {
+                padding: 12px 15px;
+            }
+            
+            .stat-number {
+                font-size: 1.5em;
+            }
+        }
+        
+        .quick-link {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-decoration: none;
+            text-align: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .quick-link:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            color: white;
+            text-decoration: none;
+        }
+        
+        .quick-link h4 {
+            margin-bottom: 8px;
+            font-size: 1.2em;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+        
+        .test-section {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        
+        .test-section h4 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+        
+        .code-block {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            margin: 10px 0;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌟 Azathoth Web API</h1>
+            <p>Azathoth 智能分析系统 API 文档</p>
+            <div class="status">🚀 服务运行正常</div>
+            <div class="stats">
+                <div class="stat-item">
+                    <span class="stat-number">63+</span>
+                    <span class="stat-label">API 端点</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number">8</span>
+                    <span class="stat-label">功能模块</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number">100%</span>
+                    <span class="stat-label">文档覆盖</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <!-- 快速链接 -->
+            <div class="section">
+                <h2>📚 文档资源</h2>
+                <div class="quick-links">
+                    <a href="/api/docs" class="quick-link" target="_blank">
+                        <h4>📖 Swagger UI</h4>
+                        <p>交互式 API 文档</p>
+                    </a>
+                    <a href="/api/redoc" class="quick-link" target="_blank">
+                        <h4>📋 ReDoc</h4>
+                        <p>美观的 API 文档</p>
+                    </a>
+                    <a href="/api/openapi.json" class="quick-link" target="_blank">
+                        <h4>🔧 OpenAPI JSON</h4>
+                        <p>原始 API 定义</p>
+                    </a>
+                    <a href="/api/docs/simple" class="quick-link" target="_blank">
+                        <h4>📝 简化文档</h4>
+                        <p>JSON 格式文档</p>
+                    </a>
+                    <a href="/api/health" class="quick-link" target="_blank">
+                        <h4>💚 健康检查</h4>
+                        <p>服务状态检查</p>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- API 端点 -->
+            <div class="section">
+                <h2>🔌 API 端点</h2>
+                
+                <div class="endpoint-group">
+                    <h3>🔐 认证相关</h3>
+                    <div class="endpoint">
+                        <span class="method post">POST</span>
+                        <span class="endpoint-path">/api/auth/token</span>
+                        <div class="endpoint-desc">获取访问令牌，用于身份验证</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/auth/me</span>
+                        <div class="endpoint-desc">获取当前登录用户信息</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method post">POST</span>
+                        <span class="endpoint-path">/api/auth/init</span>
+                        <div class="endpoint-desc">初始化用户账户</div>
+                    </div>
+                </div>
+                
+                <div class="endpoint-group">
+                    <h3>📁 项目管理</h3>
+                    <div class="endpoint">
+                        <span class="method post">POST</span>
+                        <span class="endpoint-path">/api/projects/create</span>
+                        <div class="endpoint-desc">创建新的分析项目</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method put">PUT</span>
+                        <span class="endpoint-path">/api/projects/update</span>
+                        <div class="endpoint-desc">更新项目基本信息</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/all</span>
+                        <div class="endpoint-desc">获取所有项目列表</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/info</span>
+                        <div class="endpoint-desc">获取项目详细信息</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method post">POST</span>
+                        <span class="endpoint-path">/api/projects/info</span>
+                        <div class="endpoint-desc">更新项目状态信息</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/running</span>
+                        <div class="endpoint-desc">获取正在运行的项目列表</div>
+                    </div>
+                </div>
+                
+                <div class="endpoint-group">
+                    <h3>⚙️ 项目配置</h3>
+                    <div class="endpoint">
+                        <span class="method post">POST</span>
+                        <span class="endpoint-path">/api/projects/init-framework</span>
+                        <div class="endpoint-desc">初始化项目框架和目录结构</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method post">POST</span>
+                        <span class="endpoint-path">/api/projects/reinit-framework</span>
+                        <div class="endpoint-desc">重新初始化项目框架</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/config-file</span>
+                        <div class="endpoint-desc">读取项目配置文件</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method post">POST</span>
+                        <span class="endpoint-path">/api/projects/config-file</span>
+                        <div class="endpoint-desc">保存项目配置文件</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method post">POST</span>
+                        <span class="endpoint-path">/api/projects/config-files</span>
+                        <div class="endpoint-desc">批量配置项目文件</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method post">POST</span>
+                        <span class="endpoint-path">/api/projects/overwrite-prompts</span>
+                        <div class="endpoint-desc">覆盖项目提示词配置</div>
+                    </div>
+                </div>
+                
+                <div class="endpoint-group">
+                    <h3>📂 数据管理</h3>
+                    <div class="endpoint">
+                        <span class="method post">POST</span>
+                        <span class="endpoint-path">/api/projects/upload-data</span>
+                        <div class="endpoint-desc">上传分析数据文件</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/input-files</span>
+                        <div class="endpoint-desc">获取输入文件列表</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method post">POST</span>
+                        <span class="endpoint-path">/api/projects/delete-input-file</span>
+                        <div class="endpoint-desc">删除输入文件</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/download-input-file</span>
+                        <div class="endpoint-desc">下载输入文件</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/list-dir</span>
+                        <div class="endpoint-desc">列出项目目录文件</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/read-file</span>
+                        <div class="endpoint-desc">读取项目文件内容</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method post">POST</span>
+                        <span class="endpoint-path">/api/projects/save-file</span>
+                        <div class="endpoint-desc">保存项目文件内容</div>
+                    </div>
+                </div>
+                
+                <div class="endpoint-group">
+                    <h3>🧠 分析处理</h3>
+                    <div class="endpoint">
+                        <span class="method post">POST</span>
+                        <span class="endpoint-path">/api/projects/prompt-tune</span>
+                        <div class="endpoint-desc">执行提示词调优</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/analyze/status</span>
+                        <div class="endpoint-desc">获取分析状态信息</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/analyze/stream</span>
+                        <div class="endpoint-desc">启动流式数据分析处理</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/check-progress</span>
+                        <div class="endpoint-desc">检查项目分析进度</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method post">POST</span>
+                        <span class="endpoint-path">/api/projects/query</span>
+                        <div class="endpoint-desc">执行智能查询</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method post">POST</span>
+                        <span class="endpoint-path">/api/projects/query/stream</span>
+                        <div class="endpoint-desc">执行流式智能查询</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method post">POST</span>
+                        <span class="endpoint-path">/api/projects/generate-analysis-report</span>
+                        <div class="endpoint-desc">生成分析报告</div>
+                    </div>
+                </div>
+                
+                <div class="endpoint-group">
+                    <h3>📊 结果管理</h3>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/analysis-report</span>
+                        <div class="endpoint-desc">获取项目分析报告</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/community-reports</span>
+                        <div class="endpoint-desc">获取社区分析报告</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/community-reports-tree</span>
+                        <div class="endpoint-desc">获取社区报告树形结构</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/community-report-detail</span>
+                        <div class="endpoint-desc">获取社区报告详细信息</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/community-report-children-tree</span>
+                        <div class="endpoint-desc">获取社区报告子节点树</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/entity-reports</span>
+                        <div class="endpoint-desc">获取实体分析报告</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/entity-relationships</span>
+                        <div class="endpoint-desc">获取实体关系信息</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/graph-graph-json</span>
+                        <div class="endpoint-desc">获取知识图谱数据</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/download-graphml</span>
+                        <div class="endpoint-desc">下载 GraphML 格式文件</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/static/{filename}</span>
+                        <div class="endpoint-desc">获取项目静态输出文件</div>
+                    </div>
+                </div>
+                
+                <div class="endpoint-group">
+                    <h3>🔄 后台任务管理</h3>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/background-task-status</span>
+                        <div class="endpoint-desc">获取后台任务状态</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/background-task-stream</span>
+                        <div class="endpoint-desc">获取后台任务流式日志</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method delete">DELETE</span>
+                        <span class="endpoint-path">/api/projects/background-task</span>
+                        <div class="endpoint-desc">清除后台任务</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method post">POST</span>
+                        <span class="endpoint-path">/api/tasks/submit</span>
+                        <div class="endpoint-desc">提交分析任务</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/tasks/{task_id}</span>
+                        <div class="endpoint-desc">获取任务状态</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/tasks</span>
+                        <div class="endpoint-desc">获取所有任务列表</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/{project_name}/tasks</span>
+                        <div class="endpoint-desc">获取项目任务列表</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method delete">DELETE</span>
+                        <span class="endpoint-path">/api/tasks/{task_id}</span>
+                        <div class="endpoint-desc">取消任务</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method post">POST</span>
+                        <span class="endpoint-path">/api/tasks/cleanup</span>
+                        <div class="endpoint-desc">清理过期任务</div>
+                    </div>
+                </div>
+                
+                <div class="endpoint-group">
+                    <h3>🎯 批量查询</h3>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/reports-by-ids</span>
+                        <div class="endpoint-desc">根据ID批量获取报告</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/entities-by-ids</span>
+                        <div class="endpoint-desc">根据ID批量获取实体</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/relationships-by-ids</span>
+                        <div class="endpoint-desc">根据ID批量获取关系</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/projects/entity-merge-info</span>
+                        <div class="endpoint-desc">获取实体合并信息</div>
+                    </div>
+                </div>
+                
+                <div class="endpoint-group">
+                    <h3>⚙️ 系统管理</h3>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/health</span>
+                        <div class="endpoint-desc">健康检查端点</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/system/user</span>
+                        <div class="endpoint-desc">获取系统用户信息</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method put">PUT</span>
+                        <span class="endpoint-path">/api/system/user</span>
+                        <div class="endpoint-desc">更新系统用户信息</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/system/config</span>
+                        <div class="endpoint-desc">获取系统配置</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method put">PUT</span>
+                        <span class="endpoint-path">/api/system/config</span>
+                        <div class="endpoint-desc">更新系统配置</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="endpoint-path">/api/scheduler/status</span>
+                        <div class="endpoint-desc">获取调度器状态</div>
+                    </div>
+                    <div class="endpoint">
+                        <span class="method post">POST</span>
+                        <span class="endpoint-path">/api/system/recover-tasks</span>
+                        <div class="endpoint-desc">恢复中断的任务</div>
+                    </div>
+                </div>
+                
+                <div class="endpoint-group">
+                    <h3>🔗 Neo4j 集成</h3>
+                    <div class="endpoint">
+                        <span class="method post">POST</span>
+                        <span class="endpoint-path">/api/neo4j/import</span>
+                        <div class="endpoint-desc">触发 Neo4j 数据导入</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 测试说明 -->
+            <div class="test-section">
+                <h4>🧪 API 测试</h4>
+                <p>你可以使用 curl 命令测试 API：</p>
+                <div class="code-block">
+# 健康检查
+curl -X GET "http://localhost:8000/api/health"
+
+# 获取所有项目
+curl -X GET "http://localhost:8000/api/projects/all"
+
+# 获取项目信息
+curl -X GET "http://localhost:8000/api/projects/info?projectName=your_project"
+
+# 获取调度器状态
+curl -X GET "http://localhost:8000/api/scheduler/status" \
+  -H "Authorization: Bearer your_token"
+
+# 提交分析任务
+curl -X POST "http://localhost:8000/api/tasks/submit" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer your_token" \
+  -d '{
+    "project_name": "your_project",
+    "method": "standard",
+    "cache": true,
+    "force_rebuild": false,
+    "priority": 0
+  }'
+
+# 获取任务状态
+curl -X GET "http://localhost:8000/api/tasks/task_id" \
+  -H "Authorization: Bearer your_token"
+
+# 获取简化文档
+curl -X GET "http://localhost:8000/api/docs/simple"
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>💫 由柳诗言精心制作 | Azathoth Web API v1.0.0</p>
+            <p>🌟 服务地址: http://localhost:8000</p>
+        </div>
+    </div>
+</body>
+</html> 

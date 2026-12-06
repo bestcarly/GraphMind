@@ -1,0 +1,23 @@
+{
+  "name": "knowledge-graph-generator",
+  "version": "1.0.0",
+  "description": "Knowledge Graph Image Generator using D3.js and Puppeteer",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "knowledge-graph",
+    "d3js",
+    "puppeteer",
+    "visualization"
+  ],
+  "author": "yanguangshun",
+  "license": "MIT",
+  "dependencies": {
+    "puppeteer": "^24.17.1"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}

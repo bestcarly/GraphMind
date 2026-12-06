@@ -1,0 +1,15 @@
+{
+  "short_name": "GraphMind",
+  "name": "GraphMind - 智能知识图谱分析系统",
+  "icons": [
+    {
+      "src": "ai-logo.png",
+      "sizes": "1301x1680",
+      "type": "image/png"
+    }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#000000",
+  "background_color": "#ffffff"
+} 
